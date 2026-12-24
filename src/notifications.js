@@ -1,0 +1,122 @@
+function buildDiscordPayload(gift, config) {
+  const formattedTime = new Date(gift.createdAt).toLocaleString('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  });
+
+  return {
+    username: 'Abeto Gift Tree',
+    content: `New gift left under **${config.treeTitle}** (for ${config.discordUsername})`,
+    embeds: [
+      {
+        title: `Gift from ${gift.sender}`,
+        description: gift.message,
+        color: 0x1f3a2e,
+        fields: [
+          {
+            name: 'Gift Box Design',
+            value: `${gift.boxSummary} (${gift.box.material})`,
+            inline: false
+          },
+          {
+            name: 'Submitted',
+            value: formattedTime,
+            inline: true
+          }
+        ],
+        timestamp: gift.createdAt,
+        footer: {
+          text: `Abeto • ${config.recipientName}`
+        }
+      }
+    ]
+  };
+}
+
+async function sendDiscordWebhook(gift, config, fetchImpl = fetch) {
+  if (!config.discordWebhookUrl) {
+    return { sent: false, reason: 'not_configured' };
+  }
+
+  const payload = buildDiscordPayload(gift, config);
+  const response = await fetchImpl(config.discordWebhookUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`Discord webhook HTTP ${response.status}: ${text.slice(0, 200)}`);
+  }
+
+  return { sent: true };
+}
+
+async function sendDiscordBotDm(gift, config, fetchImpl = fetch) {
+  if (!config.discordBotToken || !config.discordDmUserId) {
+    return { sent: false, reason: 'not_configured' };
+  }
+
+  const headers = {
+    Authorization: `Bot ${config.discordBotToken}`,
+    'Content-Type': 'application/json'
+  };
+
+  const dmChannelRes = await fetchImpl('https://discord.com/api/v10/users/@me/channels', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ recipient_id: config.discordDmUserId })
+  });
+
+  if (!dmChannelRes.ok) {
+    const text = await dmChannelRes.text().catch(() => '');
+    throw new Error(`Discord DM channel HTTP ${dmChannelRes.status}: ${text.slice(0, 200)}`);
+  }
+
+  const dmChannel = await dmChannelRes.json();
+  const payload = buildDiscordPayload(gift, config);
+  const msgRes = await fetchImpl(`https://discord.com/api/v10/channels/${dmChannel.id}/messages`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      content: payload.content,
+      embeds: payload.embeds
+    })
+  });
+
+  if (!msgRes.ok) {
+    const text = await msgRes.text().catch(() => '');
+    throw new Error(`Discord DM message HTTP ${msgRes.status}: ${text.slice(0, 200)}`);
+  }
+
+  return { sent: true };
+}
+
+async function notifyNewGift(gift, config, fetchImpl = fetch) {
+  const results = {
+    webhook: { sent: false, reason: 'not_configured' },
+    botDm: { sent: false, reason: 'not_configured' }
+  };
+
+  try {
+    results.webhook = await sendDiscordWebhook(gift, config, fetchImpl);
+  } catch (err) {
+    results.webhook = { sent: false, reason: 'error', error: err.message };
+  }
+
+  try {
+    results.botDm = await sendDiscordBotDm(gift, config, fetchImpl);
+  } catch (err) {
+    results.botDm = { sent: false, reason: 'error', error: err.message };
+  }
+
+  return results;
+}
+
+module.exports = {
+  buildDiscordPayload,
+  sendDiscordWebhook,
+  sendDiscordBotDm,
+  notifyNewGift
+};

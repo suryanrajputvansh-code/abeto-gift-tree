@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: abeto-gift-tree
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TREE_TITLE
+        value: Vansh Suryan's tree
+      - key: RECIPIENT_NAME
+        value: Vansh Suryan
+      - key: DEFAULT_SENDER
+        value: ""
+      - key: TREE_CREATED_AT
+        value: December 24, 2026
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: DISCORD_WEBHOOK_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
