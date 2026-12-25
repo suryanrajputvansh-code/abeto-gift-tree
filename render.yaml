@@ -13,13 +13,19 @@ services:
         value: Vansh Suryan's tree
       - key: RECIPIENT_NAME
         value: Vansh Suryan
+      - key: RECIPIENT_ID
+        value: vansh-suryan
       - key: DEFAULT_SENDER
         value: ""
       - key: TREE_CREATED_AT
         value: December 24, 2026
       - key: ADMIN_TOKEN
         generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
       - key: DISCORD_WEBHOOK_URL
+        sync: false
+      - key: NTFY_TOPIC
         sync: false
       - key: MONGODB_URI
         sync: false

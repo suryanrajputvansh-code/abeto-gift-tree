@@ -201,6 +201,8 @@
     messageBoxSummary: document.getElementById('messageBoxSummary'),
     senderLabel: document.getElementById('senderLabel'),
     senderInput: document.getElementById('senderInput'),
+    emailInput: document.getElementById('emailInput'),
+    phoneInput: document.getElementById('phoneInput'),
     messageLabel: document.getElementById('messageLabel'),
     messageInput: document.getElementById('messageInput'),
     websiteInput: document.getElementById('websiteInput'),
@@ -424,11 +426,18 @@
     treeScene.setPreviewBox(state.selectedBox);
   });
 
+  const SENDER_REGEX = /^[\p{L}\p{N}][\p{L}\p{N} ._'’-]{0,79}$/u;
+  const EMAIL_REGEX =
+    /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+  const PHONE_REGEX = /^\+?[0-9][0-9\s().-]{6,20}[0-9]$/;
+
   els.stepMessage.addEventListener('submit', async (e) => {
     e.preventDefault();
     els.formError.classList.add('hidden');
 
-    const sender = els.senderInput.value.trim();
+    const sender = els.senderInput.value.trim().replace(/\s+/g, ' ');
+    const email = els.emailInput ? els.emailInput.value.trim() : '';
+    const phone = els.phoneInput ? els.phoneInput.value.trim() : '';
     const message = els.messageInput.value.trim();
 
     if (!sender) {
@@ -437,8 +446,36 @@
       els.senderInput.focus();
       return;
     }
+    if (!SENDER_REGEX.test(sender)) {
+      els.formError.textContent =
+        "Name may only contain letters, numbers, spaces, periods, hyphens, underscores, or apostrophes.";
+      els.formError.classList.remove('hidden');
+      els.senderInput.focus();
+      return;
+    }
+    if (email && (email.length > 120 || !EMAIL_REGEX.test(email))) {
+      els.formError.textContent = 'Please enter a valid email address (or leave it blank).';
+      els.formError.classList.remove('hidden');
+      els.emailInput.focus();
+      return;
+    }
+    if (phone) {
+      const digitsOnly = phone.replace(/\D/g, '');
+      if (phone.length > 24 || !PHONE_REGEX.test(phone) || digitsOnly.length < 7 || digitsOnly.length > 15) {
+        els.formError.textContent = 'Please enter a valid phone number (7–15 digits, or leave it blank).';
+        els.formError.classList.remove('hidden');
+        els.phoneInput.focus();
+        return;
+      }
+    }
     if (!message) {
       els.formError.textContent = 'Please write a message before leaving your gift.';
+      els.formError.classList.remove('hidden');
+      els.messageInput.focus();
+      return;
+    }
+    if (message.length > 400) {
+      els.formError.textContent = 'Message must be 400 characters or fewer.';
       els.formError.classList.remove('hidden');
       els.messageInput.focus();
       return;
@@ -453,13 +490,22 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           sender,
+          email: email || undefined,
+          phone: phone || undefined,
           message,
           box: state.selectedBox,
           website: els.websiteInput.value
         })
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 429) {
+        const retrySecs = data.retryAfterSeconds || response.headers.get('Retry-After');
+        const waitNote = retrySecs ? ` Please wait ~${retrySecs}s before trying again.` : '';
+        throw new Error(
+          `Rate limit reached (429): ${data.error || 'Too many gifts sent.'}${waitNote}`
+        );
+      }
       if (!response.ok) {
         throw new Error(data.error || 'Could not save your gift. Please try again.');
       }
@@ -474,6 +520,8 @@
 
       els.successBoxPreview.innerHTML = renderGiftSvg(state.selectedBox, 92);
       els.messageInput.value = '';
+      if (els.emailInput) els.emailInput.value = '';
+      if (els.phoneInput) els.phoneInput.value = '';
       updateCharCounter();
       playTone(783.99, 0.35, 0.05);
       setTimeout(() => playTone(1046.5, 0.55, 0.05), 140);

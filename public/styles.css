@@ -635,6 +635,18 @@ body {
   margin-bottom: 18px;
 }
 
+.field-row-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 12px;
+}
+
+@media (min-width: 520px) {
+  .field-row-2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .field-label {
   display: block;
   font-size: 14px;

@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Abeto — Host Receiver Inbox</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -31,10 +32,10 @@
           <p class="host-kicker">Private Receiver Portal</p>
           <h1 class="tree-title host-heading">Host Inbox</h1>
           <p class="host-sub">
-            Enter your secret <code>ADMIN_TOKEN</code> (or open your full Host Link with <code>?token=...</code>) to receive and unwrap gifts directly.
+            Sign in with your secret <code>ADMIN_TOKEN</code> (or open your Host Link) to receive and unwrap gifts directly.
           </p>
 
-          <form id="authForm" class="auth-form">
+          <form id="authForm" class="auth-form" novalidate>
             <label for="tokenInput" class="field-label">Admin Token</label>
             <input
               type="password"
@@ -45,7 +46,7 @@
               required
             />
             <p id="authError" class="form-error hidden" role="alert"></p>
-            <button type="submit" class="primary-cta full-width">Unlock Host Inbox</button>
+            <button type="submit" id="loginSubmitBtn" class="primary-cta full-width">Unlock Host Inbox</button>
           </form>
         </section>
 
@@ -59,7 +60,7 @@
               </div>
               <span id="liveBadge" class="live-badge">
                 <span class="live-dot"></span>
-                <span>Live updates on</span>
+                <span id="liveBadgeText">Live updates on</span>
               </span>
             </div>
 
@@ -73,17 +74,19 @@
               </div>
 
               <div class="share-box">
-                <span class="share-label">Your Private Host Link (bookmark for yourself)</span>
+                <span class="share-label">Host Inbox Login URL (keep your token secret)</span>
                 <div class="share-row">
-                  <code id="hostLinkCode" class="share-code">••••••••••••••••</code>
-                  <button type="button" id="copyHostLinkBtn" class="small-btn">Copy Host Link</button>
+                  <code id="hostLinkCode" class="share-code"></code>
+                  <button type="button" id="copyHostLinkBtn" class="small-btn">Copy URL</button>
                 </div>
               </div>
             </div>
 
             <div class="status-strip">
               <span id="totalGiftsBadge" class="status-pill">0 gifts received</span>
-              <span id="discordStatusBadge" class="status-pill">Direct Inbox Active</span>
+              <span id="storageBadge" class="status-pill">Storage: json-file</span>
+              <span id="notifyStatusBadge" class="status-pill">Direct Inbox Active</span>
+              <button type="button" id="notifyPermissionBtn" class="small-btn">Enable Browser Alerts</button>
               <button type="button" id="refreshBtn" class="small-btn">Refresh</button>
             </div>
           </div>
@@ -95,11 +98,21 @@
               class="text-input search-input"
               placeholder="Search by friend name, message, or box style..."
             />
+            <div class="view-tabs" role="tablist">
+              <button type="button" id="tabActiveBtn" class="tab-btn is-active" role="tab" aria-selected="true">
+                Inbox (<span id="activeCountLabel">0</span>)
+              </button>
+              <button type="button" id="tabDeletedBtn" class="tab-btn" role="tab" aria-selected="false">
+                Trash (<span id="deletedCountLabel">0</span>)
+              </button>
+            </div>
           </div>
 
+          <p id="inboxError" class="form-error hidden" role="alert"></p>
+
           <div id="emptyState" class="host-card empty-state hidden">
-            <p class="empty-title">No gifts under the tree yet</p>
-            <p class="host-sub">
+            <p class="empty-title" id="emptyTitle">No gifts under the tree yet</p>
+            <p class="host-sub" id="emptyCopy">
               Copy and share your <strong>Friend / User Link</strong> above. As soon as someone leaves a gift, it will appear right here in real time.
             </p>
           </div>
@@ -131,10 +144,12 @@
           <span id="unwrapDesignTag" class="design-pill"></span>
         </div>
 
+        <p id="unwrapContact" class="unwrap-contact hidden"></p>
         <blockquote id="unwrapMessage" class="unwrap-message"></blockquote>
 
         <div class="unwrap-footer">
-          <button type="button" id="deleteFromModalBtn" class="danger-link-btn">Delete gift</button>
+          <button type="button" id="deleteFromModalBtn" class="danger-link-btn">Move to trash</button>
+          <button type="button" id="restoreFromModalBtn" class="small-btn hidden">Restore gift</button>
           <button type="button" id="doneUnwrapBtn" class="primary-cta">Close</button>
         </div>
       </div>

@@ -140,6 +140,15 @@
     `;
   }
 
+  function escapeAttr(text) {
+    return String(text || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function createTreeScene(svgEl, giftsLayerEl, viewportEl) {
     svgEl.innerHTML = buildTreeSvgMarkup();
 
@@ -210,7 +219,7 @@
           ]
             .filter(Boolean)
             .join(' ');
-          const label = global.AbetoGiftRenderer.formatBoxSummary(item.box);
+          const label = escapeAttr(global.AbetoGiftRenderer.formatBoxSummary(item.box));
           return `<div class="${classes}" style="left:${item.x.toFixed(2)}%;top:${item.y.toFixed(
             2
           )}%;z-index:${item.z}" title="${label}" aria-label="${label}">${global.AbetoGiftRenderer.renderGiftSvg(
